@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NusaBatik - Tester</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; padding: 40px; color: #333; }
+        .container { max-width: 600px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin: auto; }
+        h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { background: #3498db; color: white; border: none; padding: 12px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; margin-top: 10px; }
+        button:hover { background: #2980b9; }
+        #status { margin-top: 20px; padding: 15px; border-radius: 6px; display: none; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>NusaBatik - Input Data Batik</h2>
+    <div class="form-group">
+        <label>Nama Batik</label>
+        <input type="text" id="name" placeholder="Contoh: Kemeja Sutra Parang">
+    </div>
+    <div class="form-group">
+        <label>Motif</label>
+        <input type="text" id="motif" placeholder="Contoh: Parang Kusumo">
+    </div>
+    <div class="form-group">
+        <label>Asal</label>
+        <input type="text" id="origin" placeholder="Contoh: Yogyakarta">
+    </div>
+    <div class="form-group">
+        <label>Harga</label>
+        <input type="number" id="price" value="250000">
+    </div>
+    <div class="form-group">
+        <label>Stok</label>
+        <input type="number" id="stock" value="10">
+    </div>
+    <div class="form-group">
+        <label>Pilih Gambar</label>
+        <input type="file" id="imageFile" accept="image/*">
+    </div>
+    <div class="form-group">
+        <label>Deskripsi</label>
+        <textarea id="description" rows="3"></textarea>
+    </div>
+    
+    <button onclick="submitData()">Simpan Data Batik</button>
+    
+    <div id="status"></div>
+</div>
+
+<script>
+    async function submitData() {
+        const statusDiv = document.getElementById('status');
+        statusDiv.style.display = 'none';
+        
+        const fileInput = document.getElementById('imageFile');
+        const file = fileInput.files[0];
+        
+        if (!file) {
+            alert('Silakan pilih gambar terlebih dahulu!');
+            return;
+        }
+
+        try {
+            // 1. Upload Gambar
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            statusDiv.innerHTML = 'Sedang mengupload gambar...';
+            statusDiv.style.display = 'block';
+            statusDiv.className = 'success';
+
+            const uploadRes = await fetch('http://localhost:5000/api/upload', {
+                method: 'POST',
+                body: formData
+            });
+            const uploadData = await uploadRes.json();
+            
+            if (!uploadData.success) throw new Error('Upload gagal');
+
+            // 2. Simpan Data Batik
+            const batikData = {
+                name: document.getElementById('name').value,
+                motif: document.getElementById('motif').value,
+                origin: document.getElementById('origin').value,
+                price: document.getElementById('price').value,
+                stock: document.getElementById('stock').value,
+                description: document.getElementById('description').value,
+                image: uploadData.imageUrl
+            };
+
+            const batikRes = await fetch('http://localhost:5000/api/batiks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(batikData)
+            });
+            const finalResult = await batikRes.json();
+
+            if (finalResult.success) {
+                statusDiv.innerHTML = '🎉 BERHASIL! Data batik dan gambar telah disimpan ke database.';
+                statusDiv.className = 'success';
+            } else {
+                throw new Error(finalResult.message);
+            }
+
+        } catch (err) {
+            statusDiv.innerHTML = '❌ ERROR: ' + err.message;
+            statusDiv.className = 'error';
+            statusDiv.style.display = 'block';
+        }
+    }
+</script>
+
+</body>
+</html>
